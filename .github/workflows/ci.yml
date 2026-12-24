@@ -8,14 +8,47 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-      - uses: jdx/mise-action@1648a7812b9aeae629881980618f079932869151 # v4.0.1
+      - uses: actions/checkout@v7.0.1
+      - uses: jdx/mise-action@v5.6.2
       - run: pnpm install --frozen-lockfile
       - name: Check
         run: pnpm check
       - name: Test
         run: pnpm test run
+
+  actions-lock:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # renovate: datasource=github-releases depName=github/gh-actions-lock
+      GH_ACTIONS_LOCK_VERSION: v0.5.1
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install gh-actions-lock
+        run: gh extension install github/gh-actions-lock --pin "$GH_ACTIONS_LOCK_VERSION"
+      - name: Verify lockfile
+        run: gh actions-lock --verify
+
+  # 必須チェックには、個々のジョブでなくこのジョブだけを並べる。ジョブを足すたびに
+  # 必須チェックを直さずに済み、直し忘れて新しいジョブを待たずにマージされることもない。
+  ci-ok:
+    if: ${{ always() }}
+    needs: [ci, actions-lock]
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Check results
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          jq -e 'all(. == "success")' <<<"$RESULTS" > /dev/null
