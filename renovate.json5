@@ -1,0 +1,13 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>canoypa/renovate-config", "customManagers:githubActionsVersions"],
+  "packageRules": [
+    {
+      "description": "minor 以下の更新を自動マージ",
+      // 使う側が動かすのはリリースのときに build した dist なので、main に入っても
+      // 次のリリースまで届かない
+      "matchUpdateTypes": ["minor", "patch", "digest"],
+      "automerge": true
+    }
+  ]
+}
