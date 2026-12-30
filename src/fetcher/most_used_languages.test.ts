@@ -1,7 +1,17 @@
-import { expect, test, vi } from "vitest";
+import { beforeEach, expect, test, vi } from "vitest";
 import { fetchMostUsedLanguages } from "./most_used_languages";
 
 const mocks = vi.hoisted(() => ({
+  emptyRepositories: {
+    graphql: vi.fn().mockResolvedValue({
+      user: {
+        repositories: {
+          nodes: [],
+          pageInfo: { hasNextPage: false, endCursor: null },
+        },
+      },
+    }),
+  },
   mockGetOctokit: vi.fn().mockReturnValue({
     graphql: vi
       .fn()
@@ -60,6 +70,18 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@actions/github", () => ({
   getOctokit: mocks.mockGetOctokit,
 }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+test("returns no languages when the user has no repositories", async () => {
+  mocks.mockGetOctokit.mockReturnValueOnce(mocks.emptyRepositories);
+
+  const result = await fetchMostUsedLanguages("EXAMPLE_TOKEN", "EXAMPLE_USER");
+
+  expect(result).toEqual([]);
+});
 
 test("fetchMostUsedLanguages", async () => {
   const token = "EXAMPLE_TOKEN";

@@ -62,7 +62,7 @@ export const fetchMostUsedLanguages = async (
     cursor = repo.pageInfo.endCursor || null;
   } while (hasNextPage);
 
-  const sizeSum = [...langSizeTotal.values()].reduce((a, b) => a + b);
+  const sizeSum = [...langSizeTotal.values()].reduce((a, b) => a + b, 0);
 
   const mostUsedLanguages = [...langSizeTotal.entries()].map(
     ([name, size]) => ({

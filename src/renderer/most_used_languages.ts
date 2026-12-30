@@ -15,6 +15,8 @@ export const renderMostUsedLanguages = (
   const sorted = [...mostUsedLanguages]
     .sort((a, b) => b.percent - a.percent)
     .slice(0, count);
+  if (sorted.length === 0) return "";
+
   const max = sorted[0].percent;
 
   const data: string[][] = [];
