@@ -1,0 +1,33 @@
+# 使い捨て。マージしない。再ビルドした dist を、公開データの読み取りだけで動かす
+name: tmp run dist
+on:
+  push:
+    branches: [claude/tmp-run-dist]
+permissions:
+  contents: read
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: |
+          for s in contributions most-used-languages; do
+            printf '<!-- readme-stats:%s:start -->\n<!-- readme-stats:%s:end -->\n' "$s" "$s"
+          done > template.md
+          grep -o 'undici@[0-9.]*' dist/index.js | sort | uniq -c
+      - uses: ./
+        with:
+          user-name: canoypa
+          template: template.md
+          target: new.md
+      - uses: canoypa/readme-stats-action@v0.3.1
+        with:
+          user-name: canoypa
+          template: template.md
+          target: old.md
+      - run: |
+          cat new.md
+          diff old.md new.md && echo SAME_OUTPUT
+          node --version
