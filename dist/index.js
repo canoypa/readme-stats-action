@@ -65,44 +65,44 @@ var require_tunnel = __commonJS({
       return agent;
     }
     function TunnelingAgent(options) {
-      var self2 = this;
-      self2.options = options || {};
-      self2.proxyOptions = self2.options.proxy || {};
-      self2.maxSockets = self2.options.maxSockets || http.Agent.defaultMaxSockets;
-      self2.requests = [];
-      self2.sockets = [];
-      self2.on("free", function onFree(socket, host, port, localAddress) {
+      var self = this;
+      self.options = options || {};
+      self.proxyOptions = self.options.proxy || {};
+      self.maxSockets = self.options.maxSockets || http.Agent.defaultMaxSockets;
+      self.requests = [];
+      self.sockets = [];
+      self.on("free", function onFree(socket, host, port, localAddress) {
         var options2 = toOptions(host, port, localAddress);
-        for (var i = 0, len = self2.requests.length; i < len; ++i) {
-          var pending = self2.requests[i];
+        for (var i = 0, len = self.requests.length; i < len; ++i) {
+          var pending = self.requests[i];
           if (pending.host === options2.host && pending.port === options2.port) {
-            self2.requests.splice(i, 1);
+            self.requests.splice(i, 1);
             pending.request.onSocket(socket);
             return;
           }
         }
         socket.destroy();
-        self2.removeSocket(socket);
+        self.removeSocket(socket);
       });
     }
     util.inherits(TunnelingAgent, events.EventEmitter);
     TunnelingAgent.prototype.addRequest = function addRequest(req, host, port, localAddress) {
-      var self2 = this;
-      var options = mergeOptions({ request: req }, self2.options, toOptions(host, port, localAddress));
-      if (self2.sockets.length >= this.maxSockets) {
-        self2.requests.push(options);
+      var self = this;
+      var options = mergeOptions({ request: req }, self.options, toOptions(host, port, localAddress));
+      if (self.sockets.length >= this.maxSockets) {
+        self.requests.push(options);
         return;
       }
-      self2.createSocket(options, function(socket) {
+      self.createSocket(options, function(socket) {
         socket.on("free", onFree);
         socket.on("close", onCloseOrRemove);
         socket.on("agentRemove", onCloseOrRemove);
         req.onSocket(socket);
         function onFree() {
-          self2.emit("free", socket, options);
+          self.emit("free", socket, options);
         }
         function onCloseOrRemove(err) {
-          self2.removeSocket(socket);
+          self.removeSocket(socket);
           socket.removeListener("free", onFree);
           socket.removeListener("close", onCloseOrRemove);
           socket.removeListener("agentRemove", onCloseOrRemove);
@@ -110,10 +110,10 @@ var require_tunnel = __commonJS({
       });
     };
     TunnelingAgent.prototype.createSocket = function createSocket(options, cb) {
-      var self2 = this;
+      var self = this;
       var placeholder = {};
-      self2.sockets.push(placeholder);
-      var connectOptions = mergeOptions({}, self2.proxyOptions, {
+      self.sockets.push(placeholder);
+      var connectOptions = mergeOptions({}, self.proxyOptions, {
         method: "CONNECT",
         path: options.host + ":" + options.port,
         agent: false,
@@ -129,7 +129,7 @@ var require_tunnel = __commonJS({
         connectOptions.headers["Proxy-Authorization"] = "Basic " + new Buffer(connectOptions.proxyAuth).toString("base64");
       }
       debug2("making CONNECT request");
-      var connectReq = self2.request(connectOptions);
+      var connectReq = self.request(connectOptions);
       connectReq.useChunkedEncodingByDefault = false;
       connectReq.once("response", onResponse);
       connectReq.once("upgrade", onUpgrade);
@@ -156,7 +156,7 @@ var require_tunnel = __commonJS({
           var error2 = new Error("tunneling socket could not be established, statusCode=" + res.statusCode);
           error2.code = "ECONNRESET";
           options.request.emit("error", error2);
-          self2.removeSocket(placeholder);
+          self.removeSocket(placeholder);
           return;
         }
         if (head.length > 0) {
@@ -165,11 +165,11 @@ var require_tunnel = __commonJS({
           var error2 = new Error("got illegal response body from proxy");
           error2.code = "ECONNRESET";
           options.request.emit("error", error2);
-          self2.removeSocket(placeholder);
+          self.removeSocket(placeholder);
           return;
         }
         debug2("tunneling connection has established");
-        self2.sockets[self2.sockets.indexOf(placeholder)] = socket;
+        self.sockets[self.sockets.indexOf(placeholder)] = socket;
         return cb(socket);
       }
       function onError(cause) {
@@ -182,7 +182,7 @@ var require_tunnel = __commonJS({
         var error2 = new Error("tunneling socket could not be established, cause=" + cause.message);
         error2.code = "ECONNRESET";
         options.request.emit("error", error2);
-        self2.removeSocket(placeholder);
+        self.removeSocket(placeholder);
       }
     };
     TunnelingAgent.prototype.removeSocket = function removeSocket(socket) {
@@ -199,15 +199,15 @@ var require_tunnel = __commonJS({
       }
     };
     function createSecureSocket(options, cb) {
-      var self2 = this;
-      TunnelingAgent.prototype.createSocket.call(self2, options, function(socket) {
+      var self = this;
+      TunnelingAgent.prototype.createSocket.call(self, options, function(socket) {
         var hostHeader = options.request.getHeader("host");
-        var tlsOptions = mergeOptions({}, self2.options, {
+        var tlsOptions = mergeOptions({}, self.options, {
           socket,
           servername: hostHeader ? hostHeader.replace(/:.*$/, "") : options.host
         });
         var secureSocket = tls.connect(0, tlsOptions);
-        self2.sockets[self2.sockets.indexOf(socket)] = secureSocket;
+        self.sockets[self.sockets.indexOf(socket)] = secureSocket;
         cb(secureSocket);
       });
     }
@@ -9357,11 +9357,11 @@ var require_readable = __commonJS({
         });
       }
     };
-    function isLocked(self2) {
-      return self2[kBody] && self2[kBody].locked === true || self2[kConsume];
+    function isLocked(self) {
+      return self[kBody] && self[kBody].locked === true || self[kConsume];
     }
-    function isUnusable(self2) {
-      return util.isDisturbed(self2) || isLocked(self2);
+    function isUnusable(self) {
+      return util.isDisturbed(self) || isLocked(self);
     }
     async function consume(stream, type) {
       assert(!stream[kConsume]);
@@ -9750,42 +9750,42 @@ var require_abort_signal = __commonJS({
     var { RequestAbortedError } = require_errors();
     var kListener = /* @__PURE__ */ Symbol("kListener");
     var kSignal = /* @__PURE__ */ Symbol("kSignal");
-    function abort(self2) {
-      if (self2.abort) {
-        self2.abort(self2[kSignal]?.reason);
+    function abort(self) {
+      if (self.abort) {
+        self.abort(self[kSignal]?.reason);
       } else {
-        self2.reason = self2[kSignal]?.reason ?? new RequestAbortedError();
+        self.reason = self[kSignal]?.reason ?? new RequestAbortedError();
       }
-      removeSignal(self2);
+      removeSignal(self);
     }
-    function addSignal(self2, signal) {
-      self2.reason = null;
-      self2[kSignal] = null;
-      self2[kListener] = null;
+    function addSignal(self, signal) {
+      self.reason = null;
+      self[kSignal] = null;
+      self[kListener] = null;
       if (!signal) {
         return;
       }
       if (signal.aborted) {
-        abort(self2);
+        abort(self);
         return;
       }
-      self2[kSignal] = signal;
-      self2[kListener] = () => {
-        abort(self2);
+      self[kSignal] = signal;
+      self[kListener] = () => {
+        abort(self);
       };
-      addAbortListener(self2[kSignal], self2[kListener]);
+      addAbortListener(self[kSignal], self[kListener]);
     }
-    function removeSignal(self2) {
-      if (!self2[kSignal]) {
+    function removeSignal(self) {
+      if (!self[kSignal]) {
         return;
       }
-      if ("removeEventListener" in self2[kSignal]) {
-        self2[kSignal].removeEventListener("abort", self2[kListener]);
+      if ("removeEventListener" in self[kSignal]) {
+        self[kSignal].removeEventListener("abort", self[kListener]);
       } else {
-        self2[kSignal].removeListener("abort", self2[kListener]);
+        self[kSignal].removeListener("abort", self[kListener]);
       }
-      self2[kSignal] = null;
-      self2[kListener] = null;
+      self[kSignal] = null;
+      self[kListener] = null;
     }
     module2.exports = {
       addSignal,
@@ -19574,29 +19574,6 @@ var require_dist = __commonJS({
   }
 });
 
-// node_modules/.pnpm/ansi-regex@5.0.1/node_modules/ansi-regex/index.js
-var require_ansi_regex = __commonJS({
-  "node_modules/.pnpm/ansi-regex@5.0.1/node_modules/ansi-regex/index.js"(exports2, module2) {
-    "use strict";
-    module2.exports = ({ onlyFirst = false } = {}) => {
-      const pattern = [
-        "[\\u001B\\u009B][[\\]()#;?]*(?:(?:(?:(?:;[-a-zA-Z\\d\\/#&.:=?%@~_]+)*|[a-zA-Z\\d]+(?:;[-a-zA-Z\\d\\/#&.:=?%@~_]*)*)?\\u0007)",
-        "(?:(?:\\d{1,4}(?:;\\d{0,4})*)?[\\dA-PR-TZcf-ntqry=><~]))"
-      ].join("|");
-      return new RegExp(pattern, onlyFirst ? void 0 : "g");
-    };
-  }
-});
-
-// node_modules/.pnpm/strip-ansi@6.0.1/node_modules/strip-ansi/index.js
-var require_strip_ansi = __commonJS({
-  "node_modules/.pnpm/strip-ansi@6.0.1/node_modules/strip-ansi/index.js"(exports2, module2) {
-    "use strict";
-    var ansiRegex = require_ansi_regex();
-    module2.exports = (string) => typeof string === "string" ? string.replace(ansiRegex(), "") : string;
-  }
-});
-
 // node_modules/.pnpm/is-fullwidth-code-point@3.0.0/node_modules/is-fullwidth-code-point/index.js
 var require_is_fullwidth_code_point = __commonJS({
   "node_modules/.pnpm/is-fullwidth-code-point@3.0.0/node_modules/is-fullwidth-code-point/index.js"(exports2, module2) {
@@ -19627,53 +19604,6 @@ var require_is_fullwidth_code_point = __commonJS({
     };
     module2.exports = isFullwidthCodePoint;
     module2.exports.default = isFullwidthCodePoint;
-  }
-});
-
-// node_modules/.pnpm/emoji-regex@8.0.0/node_modules/emoji-regex/index.js
-var require_emoji_regex = __commonJS({
-  "node_modules/.pnpm/emoji-regex@8.0.0/node_modules/emoji-regex/index.js"(exports2, module2) {
-    "use strict";
-    module2.exports = function() {
-      return /\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62(?:\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67|\uDB40\uDC73\uDB40\uDC63\uDB40\uDC74|\uDB40\uDC77\uDB40\uDC6C\uDB40\uDC73)\uDB40\uDC7F|\uD83D\uDC68(?:\uD83C\uDFFC\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68\uD83C\uDFFB|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFF\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB-\uDFFE])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFE\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB-\uDFFD])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFD\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB\uDFFC])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\u200D(?:\u2764\uFE0F\u200D(?:\uD83D\uDC8B\u200D)?\uD83D\uDC68|(?:\uD83D[\uDC68\uDC69])\u200D(?:\uD83D\uDC66\u200D\uD83D\uDC66|\uD83D\uDC67\u200D(?:\uD83D[\uDC66\uDC67]))|\uD83D\uDC66\u200D\uD83D\uDC66|\uD83D\uDC67\u200D(?:\uD83D[\uDC66\uDC67])|(?:\uD83D[\uDC68\uDC69])\u200D(?:\uD83D[\uDC66\uDC67])|[\u2695\u2696\u2708]\uFE0F|\uD83D[\uDC66\uDC67]|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|(?:\uD83C\uDFFB\u200D[\u2695\u2696\u2708]|\uD83C\uDFFF\u200D[\u2695\u2696\u2708]|\uD83C\uDFFE\u200D[\u2695\u2696\u2708]|\uD83C\uDFFD\u200D[\u2695\u2696\u2708]|\uD83C\uDFFC\u200D[\u2695\u2696\u2708])\uFE0F|\uD83C\uDFFB\u200D(?:\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C[\uDFFB-\uDFFF])|(?:\uD83E\uDDD1\uD83C\uDFFB\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1|\uD83D\uDC69\uD83C\uDFFC\u200D\uD83E\uDD1D\u200D\uD83D\uDC69)\uD83C\uDFFB|\uD83E\uDDD1(?:\uD83C\uDFFF\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1(?:\uD83C[\uDFFB-\uDFFF])|\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1)|(?:\uD83E\uDDD1\uD83C\uDFFE\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1|\uD83D\uDC69\uD83C\uDFFF\u200D\uD83E\uDD1D\u200D(?:\uD83D[\uDC68\uDC69]))(?:\uD83C[\uDFFB-\uDFFE])|(?:\uD83E\uDDD1\uD83C\uDFFC\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1|\uD83D\uDC69\uD83C\uDFFD\u200D\uD83E\uDD1D\u200D\uD83D\uDC69)(?:\uD83C[\uDFFB\uDFFC])|\uD83D\uDC69(?:\uD83C\uDFFE\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB-\uDFFD\uDFFF])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFC\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB\uDFFD-\uDFFF])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFB\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFC-\uDFFF])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFD\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB\uDFFC\uDFFE\uDFFF])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\u200D(?:\u2764\uFE0F\u200D(?:\uD83D\uDC8B\u200D(?:\uD83D[\uDC68\uDC69])|\uD83D[\uDC68\uDC69])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFF\u200D(?:\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD]))|\uD83D\uDC69\u200D\uD83D\uDC69\u200D(?:\uD83D\uDC66\u200D\uD83D\uDC66|\uD83D\uDC67\u200D(?:\uD83D[\uDC66\uDC67]))|(?:\uD83E\uDDD1\uD83C\uDFFD\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1|\uD83D\uDC69\uD83C\uDFFE\u200D\uD83E\uDD1D\u200D\uD83D\uDC69)(?:\uD83C[\uDFFB-\uDFFD])|\uD83D\uDC69\u200D\uD83D\uDC66\u200D\uD83D\uDC66|\uD83D\uDC69\u200D\uD83D\uDC69\u200D(?:\uD83D[\uDC66\uDC67])|(?:\uD83D\uDC41\uFE0F\u200D\uD83D\uDDE8|\uD83D\uDC69(?:\uD83C\uDFFF\u200D[\u2695\u2696\u2708]|\uD83C\uDFFE\u200D[\u2695\u2696\u2708]|\uD83C\uDFFC\u200D[\u2695\u2696\u2708]|\uD83C\uDFFB\u200D[\u2695\u2696\u2708]|\uD83C\uDFFD\u200D[\u2695\u2696\u2708]|\u200D[\u2695\u2696\u2708])|(?:(?:\u26F9|\uD83C[\uDFCB\uDFCC]|\uD83D\uDD75)\uFE0F|\uD83D\uDC6F|\uD83E[\uDD3C\uDDDE\uDDDF])\u200D[\u2640\u2642]|(?:\u26F9|\uD83C[\uDFCB\uDFCC]|\uD83D\uDD75)(?:\uD83C[\uDFFB-\uDFFF])\u200D[\u2640\u2642]|(?:\uD83C[\uDFC3\uDFC4\uDFCA]|\uD83D[\uDC6E\uDC71\uDC73\uDC77\uDC81\uDC82\uDC86\uDC87\uDE45-\uDE47\uDE4B\uDE4D\uDE4E\uDEA3\uDEB4-\uDEB6]|\uD83E[\uDD26\uDD37-\uDD39\uDD3D\uDD3E\uDDB8\uDDB9\uDDCD-\uDDCF\uDDD6-\uDDDD])(?:(?:\uD83C[\uDFFB-\uDFFF])\u200D[\u2640\u2642]|\u200D[\u2640\u2642])|\uD83C\uDFF4\u200D\u2620)\uFE0F|\uD83D\uDC69\u200D\uD83D\uDC67\u200D(?:\uD83D[\uDC66\uDC67])|\uD83C\uDFF3\uFE0F\u200D\uD83C\uDF08|\uD83D\uDC15\u200D\uD83E\uDDBA|\uD83D\uDC69\u200D\uD83D\uDC66|\uD83D\uDC69\u200D\uD83D\uDC67|\uD83C\uDDFD\uD83C\uDDF0|\uD83C\uDDF4\uD83C\uDDF2|\uD83C\uDDF6\uD83C\uDDE6|[#\*0-9]\uFE0F\u20E3|\uD83C\uDDE7(?:\uD83C[\uDDE6\uDDE7\uDDE9-\uDDEF\uDDF1-\uDDF4\uDDF6-\uDDF9\uDDFB\uDDFC\uDDFE\uDDFF])|\uD83C\uDDF9(?:\uD83C[\uDDE6\uDDE8\uDDE9\uDDEB-\uDDED\uDDEF-\uDDF4\uDDF7\uDDF9\uDDFB\uDDFC\uDDFF])|\uD83C\uDDEA(?:\uD83C[\uDDE6\uDDE8\uDDEA\uDDEC\uDDED\uDDF7-\uDDFA])|\uD83E\uDDD1(?:\uD83C[\uDFFB-\uDFFF])|\uD83C\uDDF7(?:\uD83C[\uDDEA\uDDF4\uDDF8\uDDFA\uDDFC])|\uD83D\uDC69(?:\uD83C[\uDFFB-\uDFFF])|\uD83C\uDDF2(?:\uD83C[\uDDE6\uDDE8-\uDDED\uDDF0-\uDDFF])|\uD83C\uDDE6(?:\uD83C[\uDDE8-\uDDEC\uDDEE\uDDF1\uDDF2\uDDF4\uDDF6-\uDDFA\uDDFC\uDDFD\uDDFF])|\uD83C\uDDF0(?:\uD83C[\uDDEA\uDDEC-\uDDEE\uDDF2\uDDF3\uDDF5\uDDF7\uDDFC\uDDFE\uDDFF])|\uD83C\uDDED(?:\uD83C[\uDDF0\uDDF2\uDDF3\uDDF7\uDDF9\uDDFA])|\uD83C\uDDE9(?:\uD83C[\uDDEA\uDDEC\uDDEF\uDDF0\uDDF2\uDDF4\uDDFF])|\uD83C\uDDFE(?:\uD83C[\uDDEA\uDDF9])|\uD83C\uDDEC(?:\uD83C[\uDDE6\uDDE7\uDDE9-\uDDEE\uDDF1-\uDDF3\uDDF5-\uDDFA\uDDFC\uDDFE])|\uD83C\uDDF8(?:\uD83C[\uDDE6-\uDDEA\uDDEC-\uDDF4\uDDF7-\uDDF9\uDDFB\uDDFD-\uDDFF])|\uD83C\uDDEB(?:\uD83C[\uDDEE-\uDDF0\uDDF2\uDDF4\uDDF7])|\uD83C\uDDF5(?:\uD83C[\uDDE6\uDDEA-\uDDED\uDDF0-\uDDF3\uDDF7-\uDDF9\uDDFC\uDDFE])|\uD83C\uDDFB(?:\uD83C[\uDDE6\uDDE8\uDDEA\uDDEC\uDDEE\uDDF3\uDDFA])|\uD83C\uDDF3(?:\uD83C[\uDDE6\uDDE8\uDDEA-\uDDEC\uDDEE\uDDF1\uDDF4\uDDF5\uDDF7\uDDFA\uDDFF])|\uD83C\uDDE8(?:\uD83C[\uDDE6\uDDE8\uDDE9\uDDEB-\uDDEE\uDDF0-\uDDF5\uDDF7\uDDFA-\uDDFF])|\uD83C\uDDF1(?:\uD83C[\uDDE6-\uDDE8\uDDEE\uDDF0\uDDF7-\uDDFB\uDDFE])|\uD83C\uDDFF(?:\uD83C[\uDDE6\uDDF2\uDDFC])|\uD83C\uDDFC(?:\uD83C[\uDDEB\uDDF8])|\uD83C\uDDFA(?:\uD83C[\uDDE6\uDDEC\uDDF2\uDDF3\uDDF8\uDDFE\uDDFF])|\uD83C\uDDEE(?:\uD83C[\uDDE8-\uDDEA\uDDF1-\uDDF4\uDDF6-\uDDF9])|\uD83C\uDDEF(?:\uD83C[\uDDEA\uDDF2\uDDF4\uDDF5])|(?:\uD83C[\uDFC3\uDFC4\uDFCA]|\uD83D[\uDC6E\uDC71\uDC73\uDC77\uDC81\uDC82\uDC86\uDC87\uDE45-\uDE47\uDE4B\uDE4D\uDE4E\uDEA3\uDEB4-\uDEB6]|\uD83E[\uDD26\uDD37-\uDD39\uDD3D\uDD3E\uDDB8\uDDB9\uDDCD-\uDDCF\uDDD6-\uDDDD])(?:\uD83C[\uDFFB-\uDFFF])|(?:\u26F9|\uD83C[\uDFCB\uDFCC]|\uD83D\uDD75)(?:\uD83C[\uDFFB-\uDFFF])|(?:[\u261D\u270A-\u270D]|\uD83C[\uDF85\uDFC2\uDFC7]|\uD83D[\uDC42\uDC43\uDC46-\uDC50\uDC66\uDC67\uDC6B-\uDC6D\uDC70\uDC72\uDC74-\uDC76\uDC78\uDC7C\uDC83\uDC85\uDCAA\uDD74\uDD7A\uDD90\uDD95\uDD96\uDE4C\uDE4F\uDEC0\uDECC]|\uD83E[\uDD0F\uDD18-\uDD1C\uDD1E\uDD1F\uDD30-\uDD36\uDDB5\uDDB6\uDDBB\uDDD2-\uDDD5])(?:\uD83C[\uDFFB-\uDFFF])|(?:[\u231A\u231B\u23E9-\u23EC\u23F0\u23F3\u25FD\u25FE\u2614\u2615\u2648-\u2653\u267F\u2693\u26A1\u26AA\u26AB\u26BD\u26BE\u26C4\u26C5\u26CE\u26D4\u26EA\u26F2\u26F3\u26F5\u26FA\u26FD\u2705\u270A\u270B\u2728\u274C\u274E\u2753-\u2755\u2757\u2795-\u2797\u27B0\u27BF\u2B1B\u2B1C\u2B50\u2B55]|\uD83C[\uDC04\uDCCF\uDD8E\uDD91-\uDD9A\uDDE6-\uDDFF\uDE01\uDE1A\uDE2F\uDE32-\uDE36\uDE38-\uDE3A\uDE50\uDE51\uDF00-\uDF20\uDF2D-\uDF35\uDF37-\uDF7C\uDF7E-\uDF93\uDFA0-\uDFCA\uDFCF-\uDFD3\uDFE0-\uDFF0\uDFF4\uDFF8-\uDFFF]|\uD83D[\uDC00-\uDC3E\uDC40\uDC42-\uDCFC\uDCFF-\uDD3D\uDD4B-\uDD4E\uDD50-\uDD67\uDD7A\uDD95\uDD96\uDDA4\uDDFB-\uDE4F\uDE80-\uDEC5\uDECC\uDED0-\uDED2\uDED5\uDEEB\uDEEC\uDEF4-\uDEFA\uDFE0-\uDFEB]|\uD83E[\uDD0D-\uDD3A\uDD3C-\uDD45\uDD47-\uDD71\uDD73-\uDD76\uDD7A-\uDDA2\uDDA5-\uDDAA\uDDAE-\uDDCA\uDDCD-\uDDFF\uDE70-\uDE73\uDE78-\uDE7A\uDE80-\uDE82\uDE90-\uDE95])|(?:[#\*0-9\xA9\xAE\u203C\u2049\u2122\u2139\u2194-\u2199\u21A9\u21AA\u231A\u231B\u2328\u23CF\u23E9-\u23F3\u23F8-\u23FA\u24C2\u25AA\u25AB\u25B6\u25C0\u25FB-\u25FE\u2600-\u2604\u260E\u2611\u2614\u2615\u2618\u261D\u2620\u2622\u2623\u2626\u262A\u262E\u262F\u2638-\u263A\u2640\u2642\u2648-\u2653\u265F\u2660\u2663\u2665\u2666\u2668\u267B\u267E\u267F\u2692-\u2697\u2699\u269B\u269C\u26A0\u26A1\u26AA\u26AB\u26B0\u26B1\u26BD\u26BE\u26C4\u26C5\u26C8\u26CE\u26CF\u26D1\u26D3\u26D4\u26E9\u26EA\u26F0-\u26F5\u26F7-\u26FA\u26FD\u2702\u2705\u2708-\u270D\u270F\u2712\u2714\u2716\u271D\u2721\u2728\u2733\u2734\u2744\u2747\u274C\u274E\u2753-\u2755\u2757\u2763\u2764\u2795-\u2797\u27A1\u27B0\u27BF\u2934\u2935\u2B05-\u2B07\u2B1B\u2B1C\u2B50\u2B55\u3030\u303D\u3297\u3299]|\uD83C[\uDC04\uDCCF\uDD70\uDD71\uDD7E\uDD7F\uDD8E\uDD91-\uDD9A\uDDE6-\uDDFF\uDE01\uDE02\uDE1A\uDE2F\uDE32-\uDE3A\uDE50\uDE51\uDF00-\uDF21\uDF24-\uDF93\uDF96\uDF97\uDF99-\uDF9B\uDF9E-\uDFF0\uDFF3-\uDFF5\uDFF7-\uDFFF]|\uD83D[\uDC00-\uDCFD\uDCFF-\uDD3D\uDD49-\uDD4E\uDD50-\uDD67\uDD6F\uDD70\uDD73-\uDD7A\uDD87\uDD8A-\uDD8D\uDD90\uDD95\uDD96\uDDA4\uDDA5\uDDA8\uDDB1\uDDB2\uDDBC\uDDC2-\uDDC4\uDDD1-\uDDD3\uDDDC-\uDDDE\uDDE1\uDDE3\uDDE8\uDDEF\uDDF3\uDDFA-\uDE4F\uDE80-\uDEC5\uDECB-\uDED2\uDED5\uDEE0-\uDEE5\uDEE9\uDEEB\uDEEC\uDEF0\uDEF3-\uDEFA\uDFE0-\uDFEB]|\uD83E[\uDD0D-\uDD3A\uDD3C-\uDD45\uDD47-\uDD71\uDD73-\uDD76\uDD7A-\uDDA2\uDDA5-\uDDAA\uDDAE-\uDDCA\uDDCD-\uDDFF\uDE70-\uDE73\uDE78-\uDE7A\uDE80-\uDE82\uDE90-\uDE95])\uFE0F|(?:[\u261D\u26F9\u270A-\u270D]|\uD83C[\uDF85\uDFC2-\uDFC4\uDFC7\uDFCA-\uDFCC]|\uD83D[\uDC42\uDC43\uDC46-\uDC50\uDC66-\uDC78\uDC7C\uDC81-\uDC83\uDC85-\uDC87\uDC8F\uDC91\uDCAA\uDD74\uDD75\uDD7A\uDD90\uDD95\uDD96\uDE45-\uDE47\uDE4B-\uDE4F\uDEA3\uDEB4-\uDEB6\uDEC0\uDECC]|\uD83E[\uDD0F\uDD18-\uDD1F\uDD26\uDD30-\uDD39\uDD3C-\uDD3E\uDDB5\uDDB6\uDDB8\uDDB9\uDDBB\uDDCD-\uDDCF\uDDD1-\uDDDD])/g;
-    };
-  }
-});
-
-// node_modules/.pnpm/string-width@4.2.3/node_modules/string-width/index.js
-var require_string_width = __commonJS({
-  "node_modules/.pnpm/string-width@4.2.3/node_modules/string-width/index.js"(exports2, module2) {
-    "use strict";
-    var stripAnsi = require_strip_ansi();
-    var isFullwidthCodePoint = require_is_fullwidth_code_point();
-    var emojiRegex = require_emoji_regex();
-    var stringWidth = (string) => {
-      if (typeof string !== "string" || string.length === 0) {
-        return 0;
-      }
-      string = stripAnsi(string);
-      if (string.length === 0) {
-        return 0;
-      }
-      string = string.replace(emojiRegex(), "  ");
-      let width = 0;
-      for (let i = 0; i < string.length; i++) {
-        const code = string.codePointAt(i);
-        if (code <= 31 || code >= 127 && code <= 159) {
-          continue;
-        }
-        if (code >= 768 && code <= 879) {
-          continue;
-        }
-        if (code > 65535) {
-          i++;
-        }
-        width += isFullwidthCodePoint(code) ? 2 : 1;
-      }
-      return width;
-    };
-    module2.exports = stringWidth;
-    module2.exports.default = stringWidth;
   }
 });
 
@@ -20881,9 +20811,79 @@ var require_slice_ansi = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/getBorderCharacters.js
+// node_modules/.pnpm/ansi-regex@5.0.1/node_modules/ansi-regex/index.js
+var require_ansi_regex = __commonJS({
+  "node_modules/.pnpm/ansi-regex@5.0.1/node_modules/ansi-regex/index.js"(exports2, module2) {
+    "use strict";
+    module2.exports = ({ onlyFirst = false } = {}) => {
+      const pattern = [
+        "[\\u001B\\u009B][[\\]()#;?]*(?:(?:(?:(?:;[-a-zA-Z\\d\\/#&.:=?%@~_]+)*|[a-zA-Z\\d]+(?:;[-a-zA-Z\\d\\/#&.:=?%@~_]*)*)?\\u0007)",
+        "(?:(?:\\d{1,4}(?:;\\d{0,4})*)?[\\dA-PR-TZcf-ntqry=><~]))"
+      ].join("|");
+      return new RegExp(pattern, onlyFirst ? void 0 : "g");
+    };
+  }
+});
+
+// node_modules/.pnpm/strip-ansi@6.0.1/node_modules/strip-ansi/index.js
+var require_strip_ansi = __commonJS({
+  "node_modules/.pnpm/strip-ansi@6.0.1/node_modules/strip-ansi/index.js"(exports2, module2) {
+    "use strict";
+    var ansiRegex = require_ansi_regex();
+    module2.exports = (string) => typeof string === "string" ? string.replace(ansiRegex(), "") : string;
+  }
+});
+
+// node_modules/.pnpm/emoji-regex@8.0.0/node_modules/emoji-regex/index.js
+var require_emoji_regex = __commonJS({
+  "node_modules/.pnpm/emoji-regex@8.0.0/node_modules/emoji-regex/index.js"(exports2, module2) {
+    "use strict";
+    module2.exports = function() {
+      return /\uD83C\uDFF4\uDB40\uDC67\uDB40\uDC62(?:\uDB40\uDC65\uDB40\uDC6E\uDB40\uDC67|\uDB40\uDC73\uDB40\uDC63\uDB40\uDC74|\uDB40\uDC77\uDB40\uDC6C\uDB40\uDC73)\uDB40\uDC7F|\uD83D\uDC68(?:\uD83C\uDFFC\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68\uD83C\uDFFB|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFF\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB-\uDFFE])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFE\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB-\uDFFD])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFD\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB\uDFFC])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\u200D(?:\u2764\uFE0F\u200D(?:\uD83D\uDC8B\u200D)?\uD83D\uDC68|(?:\uD83D[\uDC68\uDC69])\u200D(?:\uD83D\uDC66\u200D\uD83D\uDC66|\uD83D\uDC67\u200D(?:\uD83D[\uDC66\uDC67]))|\uD83D\uDC66\u200D\uD83D\uDC66|\uD83D\uDC67\u200D(?:\uD83D[\uDC66\uDC67])|(?:\uD83D[\uDC68\uDC69])\u200D(?:\uD83D[\uDC66\uDC67])|[\u2695\u2696\u2708]\uFE0F|\uD83D[\uDC66\uDC67]|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|(?:\uD83C\uDFFB\u200D[\u2695\u2696\u2708]|\uD83C\uDFFF\u200D[\u2695\u2696\u2708]|\uD83C\uDFFE\u200D[\u2695\u2696\u2708]|\uD83C\uDFFD\u200D[\u2695\u2696\u2708]|\uD83C\uDFFC\u200D[\u2695\u2696\u2708])\uFE0F|\uD83C\uDFFB\u200D(?:\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C[\uDFFB-\uDFFF])|(?:\uD83E\uDDD1\uD83C\uDFFB\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1|\uD83D\uDC69\uD83C\uDFFC\u200D\uD83E\uDD1D\u200D\uD83D\uDC69)\uD83C\uDFFB|\uD83E\uDDD1(?:\uD83C\uDFFF\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1(?:\uD83C[\uDFFB-\uDFFF])|\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1)|(?:\uD83E\uDDD1\uD83C\uDFFE\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1|\uD83D\uDC69\uD83C\uDFFF\u200D\uD83E\uDD1D\u200D(?:\uD83D[\uDC68\uDC69]))(?:\uD83C[\uDFFB-\uDFFE])|(?:\uD83E\uDDD1\uD83C\uDFFC\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1|\uD83D\uDC69\uD83C\uDFFD\u200D\uD83E\uDD1D\u200D\uD83D\uDC69)(?:\uD83C[\uDFFB\uDFFC])|\uD83D\uDC69(?:\uD83C\uDFFE\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB-\uDFFD\uDFFF])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFC\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB\uDFFD-\uDFFF])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFB\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFC-\uDFFF])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFD\u200D(?:\uD83E\uDD1D\u200D\uD83D\uDC68(?:\uD83C[\uDFFB\uDFFC\uDFFE\uDFFF])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\u200D(?:\u2764\uFE0F\u200D(?:\uD83D\uDC8B\u200D(?:\uD83D[\uDC68\uDC69])|\uD83D[\uDC68\uDC69])|\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD])|\uD83C\uDFFF\u200D(?:\uD83C[\uDF3E\uDF73\uDF93\uDFA4\uDFA8\uDFEB\uDFED]|\uD83D[\uDCBB\uDCBC\uDD27\uDD2C\uDE80\uDE92]|\uD83E[\uDDAF-\uDDB3\uDDBC\uDDBD]))|\uD83D\uDC69\u200D\uD83D\uDC69\u200D(?:\uD83D\uDC66\u200D\uD83D\uDC66|\uD83D\uDC67\u200D(?:\uD83D[\uDC66\uDC67]))|(?:\uD83E\uDDD1\uD83C\uDFFD\u200D\uD83E\uDD1D\u200D\uD83E\uDDD1|\uD83D\uDC69\uD83C\uDFFE\u200D\uD83E\uDD1D\u200D\uD83D\uDC69)(?:\uD83C[\uDFFB-\uDFFD])|\uD83D\uDC69\u200D\uD83D\uDC66\u200D\uD83D\uDC66|\uD83D\uDC69\u200D\uD83D\uDC69\u200D(?:\uD83D[\uDC66\uDC67])|(?:\uD83D\uDC41\uFE0F\u200D\uD83D\uDDE8|\uD83D\uDC69(?:\uD83C\uDFFF\u200D[\u2695\u2696\u2708]|\uD83C\uDFFE\u200D[\u2695\u2696\u2708]|\uD83C\uDFFC\u200D[\u2695\u2696\u2708]|\uD83C\uDFFB\u200D[\u2695\u2696\u2708]|\uD83C\uDFFD\u200D[\u2695\u2696\u2708]|\u200D[\u2695\u2696\u2708])|(?:(?:\u26F9|\uD83C[\uDFCB\uDFCC]|\uD83D\uDD75)\uFE0F|\uD83D\uDC6F|\uD83E[\uDD3C\uDDDE\uDDDF])\u200D[\u2640\u2642]|(?:\u26F9|\uD83C[\uDFCB\uDFCC]|\uD83D\uDD75)(?:\uD83C[\uDFFB-\uDFFF])\u200D[\u2640\u2642]|(?:\uD83C[\uDFC3\uDFC4\uDFCA]|\uD83D[\uDC6E\uDC71\uDC73\uDC77\uDC81\uDC82\uDC86\uDC87\uDE45-\uDE47\uDE4B\uDE4D\uDE4E\uDEA3\uDEB4-\uDEB6]|\uD83E[\uDD26\uDD37-\uDD39\uDD3D\uDD3E\uDDB8\uDDB9\uDDCD-\uDDCF\uDDD6-\uDDDD])(?:(?:\uD83C[\uDFFB-\uDFFF])\u200D[\u2640\u2642]|\u200D[\u2640\u2642])|\uD83C\uDFF4\u200D\u2620)\uFE0F|\uD83D\uDC69\u200D\uD83D\uDC67\u200D(?:\uD83D[\uDC66\uDC67])|\uD83C\uDFF3\uFE0F\u200D\uD83C\uDF08|\uD83D\uDC15\u200D\uD83E\uDDBA|\uD83D\uDC69\u200D\uD83D\uDC66|\uD83D\uDC69\u200D\uD83D\uDC67|\uD83C\uDDFD\uD83C\uDDF0|\uD83C\uDDF4\uD83C\uDDF2|\uD83C\uDDF6\uD83C\uDDE6|[#\*0-9]\uFE0F\u20E3|\uD83C\uDDE7(?:\uD83C[\uDDE6\uDDE7\uDDE9-\uDDEF\uDDF1-\uDDF4\uDDF6-\uDDF9\uDDFB\uDDFC\uDDFE\uDDFF])|\uD83C\uDDF9(?:\uD83C[\uDDE6\uDDE8\uDDE9\uDDEB-\uDDED\uDDEF-\uDDF4\uDDF7\uDDF9\uDDFB\uDDFC\uDDFF])|\uD83C\uDDEA(?:\uD83C[\uDDE6\uDDE8\uDDEA\uDDEC\uDDED\uDDF7-\uDDFA])|\uD83E\uDDD1(?:\uD83C[\uDFFB-\uDFFF])|\uD83C\uDDF7(?:\uD83C[\uDDEA\uDDF4\uDDF8\uDDFA\uDDFC])|\uD83D\uDC69(?:\uD83C[\uDFFB-\uDFFF])|\uD83C\uDDF2(?:\uD83C[\uDDE6\uDDE8-\uDDED\uDDF0-\uDDFF])|\uD83C\uDDE6(?:\uD83C[\uDDE8-\uDDEC\uDDEE\uDDF1\uDDF2\uDDF4\uDDF6-\uDDFA\uDDFC\uDDFD\uDDFF])|\uD83C\uDDF0(?:\uD83C[\uDDEA\uDDEC-\uDDEE\uDDF2\uDDF3\uDDF5\uDDF7\uDDFC\uDDFE\uDDFF])|\uD83C\uDDED(?:\uD83C[\uDDF0\uDDF2\uDDF3\uDDF7\uDDF9\uDDFA])|\uD83C\uDDE9(?:\uD83C[\uDDEA\uDDEC\uDDEF\uDDF0\uDDF2\uDDF4\uDDFF])|\uD83C\uDDFE(?:\uD83C[\uDDEA\uDDF9])|\uD83C\uDDEC(?:\uD83C[\uDDE6\uDDE7\uDDE9-\uDDEE\uDDF1-\uDDF3\uDDF5-\uDDFA\uDDFC\uDDFE])|\uD83C\uDDF8(?:\uD83C[\uDDE6-\uDDEA\uDDEC-\uDDF4\uDDF7-\uDDF9\uDDFB\uDDFD-\uDDFF])|\uD83C\uDDEB(?:\uD83C[\uDDEE-\uDDF0\uDDF2\uDDF4\uDDF7])|\uD83C\uDDF5(?:\uD83C[\uDDE6\uDDEA-\uDDED\uDDF0-\uDDF3\uDDF7-\uDDF9\uDDFC\uDDFE])|\uD83C\uDDFB(?:\uD83C[\uDDE6\uDDE8\uDDEA\uDDEC\uDDEE\uDDF3\uDDFA])|\uD83C\uDDF3(?:\uD83C[\uDDE6\uDDE8\uDDEA-\uDDEC\uDDEE\uDDF1\uDDF4\uDDF5\uDDF7\uDDFA\uDDFF])|\uD83C\uDDE8(?:\uD83C[\uDDE6\uDDE8\uDDE9\uDDEB-\uDDEE\uDDF0-\uDDF5\uDDF7\uDDFA-\uDDFF])|\uD83C\uDDF1(?:\uD83C[\uDDE6-\uDDE8\uDDEE\uDDF0\uDDF7-\uDDFB\uDDFE])|\uD83C\uDDFF(?:\uD83C[\uDDE6\uDDF2\uDDFC])|\uD83C\uDDFC(?:\uD83C[\uDDEB\uDDF8])|\uD83C\uDDFA(?:\uD83C[\uDDE6\uDDEC\uDDF2\uDDF3\uDDF8\uDDFE\uDDFF])|\uD83C\uDDEE(?:\uD83C[\uDDE8-\uDDEA\uDDF1-\uDDF4\uDDF6-\uDDF9])|\uD83C\uDDEF(?:\uD83C[\uDDEA\uDDF2\uDDF4\uDDF5])|(?:\uD83C[\uDFC3\uDFC4\uDFCA]|\uD83D[\uDC6E\uDC71\uDC73\uDC77\uDC81\uDC82\uDC86\uDC87\uDE45-\uDE47\uDE4B\uDE4D\uDE4E\uDEA3\uDEB4-\uDEB6]|\uD83E[\uDD26\uDD37-\uDD39\uDD3D\uDD3E\uDDB8\uDDB9\uDDCD-\uDDCF\uDDD6-\uDDDD])(?:\uD83C[\uDFFB-\uDFFF])|(?:\u26F9|\uD83C[\uDFCB\uDFCC]|\uD83D\uDD75)(?:\uD83C[\uDFFB-\uDFFF])|(?:[\u261D\u270A-\u270D]|\uD83C[\uDF85\uDFC2\uDFC7]|\uD83D[\uDC42\uDC43\uDC46-\uDC50\uDC66\uDC67\uDC6B-\uDC6D\uDC70\uDC72\uDC74-\uDC76\uDC78\uDC7C\uDC83\uDC85\uDCAA\uDD74\uDD7A\uDD90\uDD95\uDD96\uDE4C\uDE4F\uDEC0\uDECC]|\uD83E[\uDD0F\uDD18-\uDD1C\uDD1E\uDD1F\uDD30-\uDD36\uDDB5\uDDB6\uDDBB\uDDD2-\uDDD5])(?:\uD83C[\uDFFB-\uDFFF])|(?:[\u231A\u231B\u23E9-\u23EC\u23F0\u23F3\u25FD\u25FE\u2614\u2615\u2648-\u2653\u267F\u2693\u26A1\u26AA\u26AB\u26BD\u26BE\u26C4\u26C5\u26CE\u26D4\u26EA\u26F2\u26F3\u26F5\u26FA\u26FD\u2705\u270A\u270B\u2728\u274C\u274E\u2753-\u2755\u2757\u2795-\u2797\u27B0\u27BF\u2B1B\u2B1C\u2B50\u2B55]|\uD83C[\uDC04\uDCCF\uDD8E\uDD91-\uDD9A\uDDE6-\uDDFF\uDE01\uDE1A\uDE2F\uDE32-\uDE36\uDE38-\uDE3A\uDE50\uDE51\uDF00-\uDF20\uDF2D-\uDF35\uDF37-\uDF7C\uDF7E-\uDF93\uDFA0-\uDFCA\uDFCF-\uDFD3\uDFE0-\uDFF0\uDFF4\uDFF8-\uDFFF]|\uD83D[\uDC00-\uDC3E\uDC40\uDC42-\uDCFC\uDCFF-\uDD3D\uDD4B-\uDD4E\uDD50-\uDD67\uDD7A\uDD95\uDD96\uDDA4\uDDFB-\uDE4F\uDE80-\uDEC5\uDECC\uDED0-\uDED2\uDED5\uDEEB\uDEEC\uDEF4-\uDEFA\uDFE0-\uDFEB]|\uD83E[\uDD0D-\uDD3A\uDD3C-\uDD45\uDD47-\uDD71\uDD73-\uDD76\uDD7A-\uDDA2\uDDA5-\uDDAA\uDDAE-\uDDCA\uDDCD-\uDDFF\uDE70-\uDE73\uDE78-\uDE7A\uDE80-\uDE82\uDE90-\uDE95])|(?:[#\*0-9\xA9\xAE\u203C\u2049\u2122\u2139\u2194-\u2199\u21A9\u21AA\u231A\u231B\u2328\u23CF\u23E9-\u23F3\u23F8-\u23FA\u24C2\u25AA\u25AB\u25B6\u25C0\u25FB-\u25FE\u2600-\u2604\u260E\u2611\u2614\u2615\u2618\u261D\u2620\u2622\u2623\u2626\u262A\u262E\u262F\u2638-\u263A\u2640\u2642\u2648-\u2653\u265F\u2660\u2663\u2665\u2666\u2668\u267B\u267E\u267F\u2692-\u2697\u2699\u269B\u269C\u26A0\u26A1\u26AA\u26AB\u26B0\u26B1\u26BD\u26BE\u26C4\u26C5\u26C8\u26CE\u26CF\u26D1\u26D3\u26D4\u26E9\u26EA\u26F0-\u26F5\u26F7-\u26FA\u26FD\u2702\u2705\u2708-\u270D\u270F\u2712\u2714\u2716\u271D\u2721\u2728\u2733\u2734\u2744\u2747\u274C\u274E\u2753-\u2755\u2757\u2763\u2764\u2795-\u2797\u27A1\u27B0\u27BF\u2934\u2935\u2B05-\u2B07\u2B1B\u2B1C\u2B50\u2B55\u3030\u303D\u3297\u3299]|\uD83C[\uDC04\uDCCF\uDD70\uDD71\uDD7E\uDD7F\uDD8E\uDD91-\uDD9A\uDDE6-\uDDFF\uDE01\uDE02\uDE1A\uDE2F\uDE32-\uDE3A\uDE50\uDE51\uDF00-\uDF21\uDF24-\uDF93\uDF96\uDF97\uDF99-\uDF9B\uDF9E-\uDFF0\uDFF3-\uDFF5\uDFF7-\uDFFF]|\uD83D[\uDC00-\uDCFD\uDCFF-\uDD3D\uDD49-\uDD4E\uDD50-\uDD67\uDD6F\uDD70\uDD73-\uDD7A\uDD87\uDD8A-\uDD8D\uDD90\uDD95\uDD96\uDDA4\uDDA5\uDDA8\uDDB1\uDDB2\uDDBC\uDDC2-\uDDC4\uDDD1-\uDDD3\uDDDC-\uDDDE\uDDE1\uDDE3\uDDE8\uDDEF\uDDF3\uDDFA-\uDE4F\uDE80-\uDEC5\uDECB-\uDED2\uDED5\uDEE0-\uDEE5\uDEE9\uDEEB\uDEEC\uDEF0\uDEF3-\uDEFA\uDFE0-\uDFEB]|\uD83E[\uDD0D-\uDD3A\uDD3C-\uDD45\uDD47-\uDD71\uDD73-\uDD76\uDD7A-\uDDA2\uDDA5-\uDDAA\uDDAE-\uDDCA\uDDCD-\uDDFF\uDE70-\uDE73\uDE78-\uDE7A\uDE80-\uDE82\uDE90-\uDE95])\uFE0F|(?:[\u261D\u26F9\u270A-\u270D]|\uD83C[\uDF85\uDFC2-\uDFC4\uDFC7\uDFCA-\uDFCC]|\uD83D[\uDC42\uDC43\uDC46-\uDC50\uDC66-\uDC78\uDC7C\uDC81-\uDC83\uDC85-\uDC87\uDC8F\uDC91\uDCAA\uDD74\uDD75\uDD7A\uDD90\uDD95\uDD96\uDE45-\uDE47\uDE4B-\uDE4F\uDEA3\uDEB4-\uDEB6\uDEC0\uDECC]|\uD83E[\uDD0F\uDD18-\uDD1F\uDD26\uDD30-\uDD39\uDD3C-\uDD3E\uDDB5\uDDB6\uDDB8\uDDB9\uDDBB\uDDCD-\uDDCF\uDDD1-\uDDDD])/g;
+    };
+  }
+});
+
+// node_modules/.pnpm/string-width@4.2.3/node_modules/string-width/index.js
+var require_string_width = __commonJS({
+  "node_modules/.pnpm/string-width@4.2.3/node_modules/string-width/index.js"(exports2, module2) {
+    "use strict";
+    var stripAnsi = require_strip_ansi();
+    var isFullwidthCodePoint = require_is_fullwidth_code_point();
+    var emojiRegex = require_emoji_regex();
+    var stringWidth = (string) => {
+      if (typeof string !== "string" || string.length === 0) {
+        return 0;
+      }
+      string = stripAnsi(string);
+      if (string.length === 0) {
+        return 0;
+      }
+      string = string.replace(emojiRegex(), "  ");
+      let width = 0;
+      for (let i = 0; i < string.length; i++) {
+        const code = string.codePointAt(i);
+        if (code <= 31 || code >= 127 && code <= 159) {
+          continue;
+        }
+        if (code >= 768 && code <= 879) {
+          continue;
+        }
+        if (code > 65535) {
+          i++;
+        }
+        width += isFullwidthCodePoint(code) ? 2 : 1;
+      }
+      return width;
+    };
+    module2.exports = stringWidth;
+    module2.exports.default = stringWidth;
+  }
+});
+
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/getBorderCharacters.js
 var require_getBorderCharacters = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/getBorderCharacters.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/getBorderCharacters.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.getBorderCharacters = void 0;
@@ -20990,29 +20990,221 @@ var require_getBorderCharacters = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/utils.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/utils.js
 var require_utils2 = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/utils.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/utils.js"(exports2) {
     "use strict";
     var __importDefault = exports2 && exports2.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
     };
     Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.isCellInRange = exports2.areCellEqual = exports2.calculateRangeCoordinate = exports2.flatten = exports2.extractTruncates = exports2.sumArray = exports2.sequence = exports2.distributeUnevenly = exports2.countSpaceSequence = exports2.groupBySizes = exports2.makeBorderConfig = exports2.splitAnsi = exports2.normalizeString = void 0;
+    exports2.isCellInRange = exports2.areCellEqual = exports2.calculateRangeCoordinate = exports2.flatten = exports2.extractTruncates = exports2.sumArray = exports2.sequence = exports2.distributeUnevenly = exports2.countSpaceSequence = exports2.groupBySizes = exports2.makeBorderConfig = exports2.splitAnsi = exports2.normalizeString = exports2.sliceAnsi = exports2.stringWidth = exports2.stripAnsi = exports2.calculateSliceLength = exports2.splitGraphemes = exports2.isSingleColumn = void 0;
     var slice_ansi_1 = __importDefault(require_slice_ansi());
     var string_width_1 = __importDefault(require_string_width());
     var strip_ansi_1 = __importDefault(require_strip_ansi());
     var getBorderCharacters_1 = require_getBorderCharacters();
+    var graphemeRegex = new RegExp("\\p{Regional_Indicator}{2}|[\\s\\S][\\p{M}\\p{Emoji_Modifier}\\u200C\\u{E0020}-\\u{E007F}\\u1160-\\u11FF\\u{D7B0}-\\u{D7FF}]*(?:\\u200D[\\s\\S][\\p{M}\\p{Emoji_Modifier}\\u200C\\u{E0020}-\\u{E007F}\\u1160-\\u11FF\\u{D7B0}-\\u{D7FF}]*)*", "gu");
+    var hangulVowelOrFinalRegex = /[\u1160-\u11FF\u{D7B0}-\u{D7FF}]/u;
+    var singleColumnRegex = /^[\u0020-\u007E\u00A0-\u02FF\u2010-\u2027]+$/u;
+    var printableAsciiRegex = /^[\u0020-\u007E]+$/u;
+    var testSingleColumn = (subject) => {
+      return printableAsciiRegex.test(subject) || singleColumnRegex.test(subject);
+    };
+    var isSingleColumn = (subject) => {
+      return testSingleColumn(subject);
+    };
+    exports2.isSingleColumn = isSingleColumn;
+    var countSlicePositions = (grapheme) => {
+      let positions = 0;
+      for (const codePoint of grapheme) {
+        positions += (0, slice_ansi_1.default)(codePoint, 0, 1) === "" ? 2 : 1;
+      }
+      return positions;
+    };
+    var escapeRegex = /[\u001B\u009B\u009D]/u;
+    var stripEscapes = (input) => {
+      return escapeRegex.test(input) ? (0, strip_ansi_1.default)(input) : input;
+    };
+    var zeroWidthFormatRegex = /[\u061C\u200B\u200C\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u2069\uFEFF]/gu;
+    var measureColumns = (input) => {
+      const visible = input.replace(zeroWidthFormatRegex, "");
+      return (0, string_width_1.default)(hangulVowelOrFinalRegex.test(visible) ? visible.normalize("NFC") : visible);
+    };
+    var graphemeCache = /* @__PURE__ */ new Map();
+    var measureGrapheme = (value) => {
+      let grapheme = graphemeCache.get(value);
+      if (!grapheme) {
+        if (graphemeCache.size >= 1e4) {
+          graphemeCache.clear();
+        }
+        grapheme = {
+          positions: countSlicePositions(value),
+          value,
+          width: measureColumns(value)
+        };
+        graphemeCache.set(value, grapheme);
+      }
+      return grapheme;
+    };
+    var splitGraphemes = (subject) => {
+      var _a;
+      if (testSingleColumn(subject)) {
+        return Array.from(subject, (value) => {
+          return {
+            positions: 1,
+            value,
+            width: 1
+          };
+        });
+      }
+      return ((_a = subject.match(graphemeRegex)) !== null && _a !== void 0 ? _a : []).map(measureGrapheme);
+    };
+    exports2.splitGraphemes = splitGraphemes;
+    var calculateSliceLength = (subject, maximumWidth) => {
+      if (maximumWidth >= 1 && testSingleColumn(subject.slice(0, maximumWidth + 1))) {
+        return Math.min(subject.length, maximumWidth);
+      }
+      const regex = new RegExp(graphemeRegex);
+      let width = 0;
+      let positions = 0;
+      for (let match = regex.exec(subject); match; match = regex.exec(subject)) {
+        const grapheme = measureGrapheme(match[0]);
+        if (positions > 0 && width + grapheme.width > maximumWidth) {
+          break;
+        }
+        width += grapheme.width;
+        positions += grapheme.positions;
+      }
+      return positions;
+    };
+    exports2.calculateSliceLength = calculateSliceLength;
+    var hyperlinkRegex = /(\u001B\]|\u009D)8;[^\u0007\u001B\u009C;]*;([^\u0007\u001B\u009C]*)(\u0007|\u001B\\|\u009C)/gu;
+    var containsHyperlink = (input) => {
+      return input.includes("]8;") || input.includes("\x9D8;");
+    };
+    var removeHyperlinks = (input) => {
+      return containsHyperlink(input) ? input.replace(hyperlinkRegex, "") : input;
+    };
+    var stripAnsi = (input) => {
+      if (testSingleColumn(input)) {
+        return input;
+      }
+      return stripEscapes(removeHyperlinks(input));
+    };
+    exports2.stripAnsi = stripAnsi;
+    var stringWidth = (input) => {
+      if (testSingleColumn(input)) {
+        return input.length;
+      }
+      return measureColumns(removeHyperlinks(input));
+    };
+    exports2.stringWidth = stringWidth;
+    var splitHyperlinks = (input) => {
+      const regex = new RegExp(hyperlinkRegex);
+      const runs = [];
+      let plain = "";
+      let position = 0;
+      let start = 0;
+      let link;
+      let lastIndex = 0;
+      const appendText = (text) => {
+        plain += text;
+        position += (0, exports2.calculateSliceLength)(stripEscapes(text), Number.POSITIVE_INFINITY);
+        if (position > start) {
+          runs.push({
+            end: position,
+            link,
+            start
+          });
+          start = position;
+        }
+      };
+      for (let match = regex.exec(input); match; match = regex.exec(input)) {
+        appendText(input.slice(lastIndex, match.index));
+        const [escapeSequence, introducer, uri, terminator] = match;
+        link = uri ? {
+          close: introducer + "8;;" + terminator,
+          open: escapeSequence
+        } : void 0;
+        lastIndex = regex.lastIndex;
+      }
+      appendText(input.slice(lastIndex));
+      return {
+        plain,
+        runs
+      };
+    };
+    var codePointPositionCache = /* @__PURE__ */ new Map();
+    var measureCodePoint = (codePoint) => {
+      let positions = codePointPositionCache.get(codePoint);
+      if (positions === void 0) {
+        if (codePointPositionCache.size >= 1e4) {
+          codePointPositionCache.clear();
+        }
+        positions = (0, slice_ansi_1.default)(codePoint, 0, 1) === "" ? 2 : 1;
+        codePointPositionCache.set(codePoint, positions);
+      }
+      return positions;
+    };
+    var slicePlain = (input, begin, end) => {
+      const stringEnd = typeof end === "number" ? end : Number.POSITIVE_INFINITY;
+      let output = "";
+      let visible = 0;
+      for (const codePoint of input) {
+        visible += codePoint.charCodeAt(0) < 127 ? 1 : measureCodePoint(codePoint);
+        if (visible > begin && visible <= stringEnd) {
+          output += codePoint;
+        } else if (visible >= stringEnd) {
+          break;
+        }
+      }
+      return output;
+    };
+    var sliceAnsi = (input, begin, end) => {
+      if (begin >= 0 && (end === void 0 || end >= 0) && testSingleColumn(input)) {
+        return input.slice(begin, end);
+      }
+      if (!escapeRegex.test(input)) {
+        return slicePlain(input, begin, end);
+      }
+      if (!containsHyperlink(input)) {
+        return (0, slice_ansi_1.default)(input, begin, end);
+      }
+      const { plain, runs } = splitHyperlinks(input);
+      if (!runs.some(({ link }) => {
+        return link;
+      })) {
+        return (0, slice_ansi_1.default)(plain, begin, end);
+      }
+      return runs.map(({ end: runEnd, link, start }) => {
+        const from = Math.max(begin, start);
+        const to = Math.min(end !== null && end !== void 0 ? end : Number.POSITIVE_INFINITY, runEnd);
+        if (from >= to) {
+          return "";
+        }
+        const text = (0, slice_ansi_1.default)(plain, from, to);
+        return link ? link.open + text + link.close : text;
+      }).join("");
+    };
+    exports2.sliceAnsi = sliceAnsi;
     var normalizeString = (input) => {
       return input.replace(/\r\n/g, "\n");
     };
     exports2.normalizeString = normalizeString;
     var splitAnsi = (input) => {
-      const lengths = (0, strip_ansi_1.default)(input).split("\n").map(string_width_1.default);
+      const lines = input.split("\n");
+      if (lines.every((line) => {
+        return line === "" || testSingleColumn(line);
+      })) {
+        return lines;
+      }
+      const lengths = (0, exports2.stripAnsi)(input).split("\n").map((line) => {
+        return (0, exports2.calculateSliceLength)(line, Number.POSITIVE_INFINITY);
+      });
       const result = [];
       let startIndex = 0;
       lengths.forEach((length) => {
-        result.push(length === 0 ? "" : (0, slice_ansi_1.default)(input, startIndex, startIndex + length));
+        result.push(length === 0 ? "" : (0, exports2.sliceAnsi)(input, startIndex, startIndex + length));
         startIndex += length + 1;
       });
       return result;
@@ -21065,7 +21257,12 @@ var require_utils2 = __commonJS({
     };
     exports2.extractTruncates = extractTruncates;
     var flatten = (array) => {
-      return [].concat(...array);
+      const destination = [];
+      const arrayLength = array.length;
+      for (let index = 0; index < arrayLength; index++) {
+        destination.push(...array[index]);
+      }
+      return destination;
     };
     exports2.flatten = flatten;
     var calculateRangeCoordinate = (spanningCellConfig) => {
@@ -21093,16 +21290,12 @@ var require_utils2 = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/alignString.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/alignString.js
 var require_alignString = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/alignString.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/alignString.js"(exports2) {
     "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.alignString = void 0;
-    var string_width_1 = __importDefault(require_string_width());
     var utils_1 = require_utils2();
     var alignLeft = (subject, width) => {
       return subject + " ".repeat(width);
@@ -21128,7 +21321,7 @@ var require_alignString = __commonJS({
       });
     };
     var alignString = (subject, containerWidth, alignment) => {
-      const subjectWidth = (0, string_width_1.default)(subject);
+      const subjectWidth = (0, utils_1.stringWidth)(subject);
       if (subjectWidth === containerWidth) {
         return subject;
       }
@@ -21154,9 +21347,9 @@ var require_alignString = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/alignTableData.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/alignTableData.js
 var require_alignTableData = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/alignTableData.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/alignTableData.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.alignTableData = void 0;
@@ -21181,67 +21374,116 @@ var require_alignTableData = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/wrapString.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/wrapString.js
 var require_wrapString = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/wrapString.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/wrapString.js"(exports2) {
     "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.wrapString = void 0;
-    var slice_ansi_1 = __importDefault(require_slice_ansi());
-    var string_width_1 = __importDefault(require_string_width());
+    var utils_1 = require_utils2();
     var wrapString = (subject, size) => {
       let subjectSlice = subject;
       const chunks = [];
+      if (size >= 1 && (0, utils_1.isSingleColumn)(subjectSlice)) {
+        do {
+          chunks.push(subjectSlice.slice(0, size));
+          subjectSlice = subjectSlice.slice(size).trim();
+        } while (subjectSlice.length);
+        return chunks;
+      }
       do {
-        chunks.push((0, slice_ansi_1.default)(subjectSlice, 0, size));
-        subjectSlice = (0, slice_ansi_1.default)(subjectSlice, size).trim();
-      } while ((0, string_width_1.default)(subjectSlice));
+        const chunkLength = (0, utils_1.calculateSliceLength)((0, utils_1.stripAnsi)(subjectSlice), size);
+        chunks.push((0, utils_1.sliceAnsi)(subjectSlice, 0, chunkLength));
+        subjectSlice = (0, utils_1.sliceAnsi)(subjectSlice, chunkLength).trim();
+      } while ((0, utils_1.stringWidth)(subjectSlice));
       return chunks;
     };
     exports2.wrapString = wrapString;
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/wrapWord.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/wrapWord.js
 var require_wrapWord = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/wrapWord.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/wrapWord.js"(exports2) {
     "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.wrapWord = void 0;
-    var slice_ansi_1 = __importDefault(require_slice_ansi());
-    var strip_ansi_1 = __importDefault(require_strip_ansi());
+    var utils_1 = require_utils2();
+    var countColumns = (grapheme) => {
+      return Math.max(grapheme.width, 1);
+    };
     var calculateStringLengths = (input, size) => {
-      let subject = (0, strip_ansi_1.default)(input);
-      const chunks = [];
-      const re = new RegExp("(^.{1," + String(Math.max(size, 1)) + "}(\\s+|$))|(^.{1," + String(Math.max(size - 1, 1)) + "}(\\\\|/|_|\\.|,|;|-))");
-      do {
-        let chunk;
-        const match = re.exec(subject);
-        if (match) {
-          chunk = match[0];
-          subject = subject.slice(chunk.length);
-          const trimmedLength = chunk.trim().length;
-          const offset = chunk.length - trimmedLength;
-          chunks.push([trimmedLength, offset]);
-        } else {
-          chunk = subject.slice(0, size);
-          subject = subject.slice(size);
-          chunks.push([chunk.length, 0]);
+      const graphemes = (0, utils_1.splitGraphemes)((0, utils_1.stripAnsi)(input));
+      const width = Math.max(size, 1);
+      const re = new RegExp("(^.{1," + String(width) + "}(\\s+|$))|(^.{1," + String(Math.max(size - 1, 1)) + "}(\\\\|/|_|\\.|,|;|-))");
+      let subject = graphemes.map((grapheme) => {
+        return (grapheme.value.length === 1 ? grapheme.value : "x").repeat(countColumns(grapheme));
+      }).join("");
+      let index = 0;
+      const consumePositions = (columns) => {
+        let positions = 0;
+        let remainingColumns = columns;
+        while (remainingColumns > 0 && index < graphemes.length) {
+          remainingColumns -= countColumns(graphemes[index]);
+          positions += graphemes[index].positions;
+          index += 1;
         }
+        return positions;
+      };
+      const chunks = [];
+      do {
+        const match = re.exec(subject);
+        let lineColumns;
+        let chunkColumns;
+        if (match) {
+          chunkColumns = match[0].length;
+          lineColumns = match[0].trimEnd().length;
+        } else {
+          lineColumns = index < graphemes.length ? countColumns(graphemes[index]) : 0;
+          for (let next = index + 1; next < graphemes.length && lineColumns + countColumns(graphemes[next]) <= width; next += 1) {
+            lineColumns += countColumns(graphemes[next]);
+          }
+          chunkColumns = lineColumns;
+        }
+        chunks.push([consumePositions(lineColumns), consumePositions(chunkColumns - lineColumns)]);
+        subject = subject.slice(chunkColumns);
+      } while (subject.length);
+      return chunks;
+    };
+    var calculateSingleColumnLengths = (input, size) => {
+      const width = Math.max(size, 1);
+      const re = new RegExp("(^.{1," + String(width) + "}(\\s+|$))|(^.{1," + String(Math.max(size - 1, 1)) + "}(\\\\|/|_|\\.|,|;|-))");
+      let subject = input;
+      const chunks = [];
+      do {
+        const match = re.exec(subject);
+        let lineColumns;
+        let chunkColumns;
+        if (match) {
+          chunkColumns = match[0].length;
+          lineColumns = match[0].trimEnd().length;
+        } else {
+          lineColumns = Math.min(width, subject.length);
+          chunkColumns = lineColumns;
+        }
+        chunks.push([lineColumns, chunkColumns - lineColumns]);
+        subject = subject.slice(chunkColumns);
       } while (subject.length);
       return chunks;
     };
     var wrapWord = (input, size) => {
       const result = [];
+      if ((0, utils_1.isSingleColumn)(input)) {
+        let start = 0;
+        for (const [length, offset] of calculateSingleColumnLengths(input, size)) {
+          result.push(input.slice(start, start + length));
+          start += length + offset;
+        }
+        return result;
+      }
       let startIndex = 0;
       calculateStringLengths(input, size).forEach(([length, offset]) => {
-        result.push((0, slice_ansi_1.default)(input, startIndex, startIndex + length));
+        result.push((0, utils_1.sliceAnsi)(input, startIndex, startIndex + length));
         startIndex += length + offset;
       });
       return result;
@@ -21250,9 +21492,9 @@ var require_wrapWord = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/wrapCell.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/wrapCell.js
 var require_wrapCell = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/wrapCell.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/wrapCell.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.wrapCell = void 0;
@@ -21277,32 +21519,20 @@ var require_wrapCell = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/calculateCellHeight.js
-var require_calculateCellHeight = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/calculateCellHeight.js"(exports2) {
-    "use strict";
-    Object.defineProperty(exports2, "__esModule", { value: true });
-    exports2.calculateCellHeight = void 0;
-    var wrapCell_1 = require_wrapCell();
-    var calculateCellHeight = (value, columnWidth, useWrapWord = false) => {
-      return (0, wrapCell_1.wrapCell)(value, columnWidth, useWrapWord).length;
-    };
-    exports2.calculateCellHeight = calculateCellHeight;
-  }
-});
-
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/calculateRowHeights.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/calculateRowHeights.js
 var require_calculateRowHeights = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/calculateRowHeights.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/calculateRowHeights.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.calculateRowHeights = void 0;
-    var calculateCellHeight_1 = require_calculateCellHeight();
     var utils_1 = require_utils2();
-    var calculateRowHeights = (rows, config) => {
+    var wrapCell_1 = require_wrapCell();
+    var calculateRowHeights = (rows, config, wrappedCells) => {
       const rowHeights = [];
       for (const [rowIndex, row] of rows.entries()) {
         let rowHeight = 1;
+        const wrappedRow = [];
+        wrappedCells === null || wrappedCells === void 0 ? void 0 : wrappedCells.push(wrappedRow);
         row.forEach((cell, cellIndex) => {
           var _a;
           const containingRange = (_a = config.spanningCellManager) === null || _a === void 0 ? void 0 : _a.getContainingRange({
@@ -21310,8 +21540,9 @@ var require_calculateRowHeights = __commonJS({
             row: rowIndex
           });
           if (!containingRange) {
-            const cellHeight = (0, calculateCellHeight_1.calculateCellHeight)(cell, config.columns[cellIndex].width, config.columns[cellIndex].wrapWord);
-            rowHeight = Math.max(rowHeight, cellHeight);
+            const cellLines = (0, wrapCell_1.wrapCell)(cell, config.columns[cellIndex].width, config.columns[cellIndex].wrapWord);
+            wrappedRow[cellIndex] = cellLines;
+            rowHeight = Math.max(rowHeight, cellLines.length);
             return;
           }
           const { topLeft, bottomRight, height } = containingRange;
@@ -21334,9 +21565,9 @@ var require_calculateRowHeights = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/drawContent.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/drawContent.js
 var require_drawContent = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/drawContent.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/drawContent.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.drawContent = void 0;
@@ -21388,9 +21619,9 @@ var require_drawContent = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/drawBorder.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/drawBorder.js
 var require_drawBorder = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/drawBorder.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/drawBorder.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.createTableBorderGetter = exports2.drawBorderBottom = exports2.drawBorderJoin = exports2.drawBorderTop = exports2.drawBorder = exports2.createSeparatorGetter = exports2.drawBorderSegments = void 0;
@@ -21593,9 +21824,9 @@ var require_drawBorder = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/drawRow.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/drawRow.js
 var require_drawRow = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/drawRow.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/drawRow.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.drawRow = void 0;
@@ -21669,9 +21900,9 @@ var require_equal = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/generated/validators.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/generated/validators.js
 var require_validators = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/generated/validators.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/generated/validators.js"(exports2) {
     "use strict";
     exports2["config.json"] = validate43;
     var schema13 = {
@@ -24194,9 +24425,9 @@ var require_validators = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/validateConfig.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/validateConfig.js
 var require_validateConfig = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/validateConfig.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/validateConfig.js"(exports2) {
     "use strict";
     var __importDefault = exports2 && exports2.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -24223,9 +24454,9 @@ var require_validateConfig = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/makeStreamConfig.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/makeStreamConfig.js
 var require_makeStreamConfig = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/makeStreamConfig.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/makeStreamConfig.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.makeStreamConfig = void 0;
@@ -24263,9 +24494,9 @@ var require_makeStreamConfig = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/mapDataUsingRowHeights.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/mapDataUsingRowHeights.js
 var require_mapDataUsingRowHeights = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/mapDataUsingRowHeights.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/mapDataUsingRowHeights.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.mapDataUsingRowHeights = exports2.padCellVertically = void 0;
@@ -24289,7 +24520,7 @@ var require_mapDataUsingRowHeights = __commonJS({
       ];
     };
     exports2.padCellVertically = padCellVertically;
-    var mapDataUsingRowHeights = (unmappedRows, rowHeights, config) => {
+    var mapDataUsingRowHeights = (unmappedRows, rowHeights, config, wrappedCells) => {
       const nColumns = unmappedRows[0].length;
       const mappedRows = unmappedRows.map((unmappedRow, unmappedRowIndex) => {
         const outputRowHeight = rowHeights[unmappedRowIndex];
@@ -24297,7 +24528,7 @@ var require_mapDataUsingRowHeights = __commonJS({
           return new Array(nColumns).fill("");
         });
         unmappedRow.forEach((cell, cellIndex) => {
-          var _a;
+          var _a, _b, _c;
           const containingRange = (_a = config.spanningCellManager) === null || _a === void 0 ? void 0 : _a.getContainingRange({
             col: cellIndex,
             row: unmappedRowIndex
@@ -24308,7 +24539,7 @@ var require_mapDataUsingRowHeights = __commonJS({
             });
             return;
           }
-          const cellLines = (0, wrapCell_1.wrapCell)(cell, config.columns[cellIndex].width, config.columns[cellIndex].wrapWord);
+          const cellLines = (_c = (_b = wrappedCells === null || wrappedCells === void 0 ? void 0 : wrappedCells[unmappedRowIndex]) === null || _b === void 0 ? void 0 : _b[cellIndex]) !== null && _c !== void 0 ? _c : (0, wrapCell_1.wrapCell)(cell, config.columns[cellIndex].width, config.columns[cellIndex].wrapWord);
           const paddedCellLines = (0, exports2.padCellVertically)(cellLines, outputRowHeight, config.columns[cellIndex].verticalAlignment);
           paddedCellLines.forEach((cellLine, cellLineIndex) => {
             outputRow[cellLineIndex][cellIndex] = cellLine;
@@ -24322,9 +24553,9 @@ var require_mapDataUsingRowHeights = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/padTableData.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/padTableData.js
 var require_padTableData = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/padTableData.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/padTableData.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.padTableData = exports2.padString = void 0;
@@ -24352,9 +24583,9 @@ var require_padTableData = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/stringifyTableData.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/stringifyTableData.js
 var require_stringifyTableData = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/stringifyTableData.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/stringifyTableData.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.stringifyTableData = void 0;
@@ -24370,242 +24601,30 @@ var require_stringifyTableData = __commonJS({
   }
 });
 
-// node_modules/.pnpm/lodash.truncate@4.4.2/node_modules/lodash.truncate/index.js
-var require_lodash = __commonJS({
-  "node_modules/.pnpm/lodash.truncate@4.4.2/node_modules/lodash.truncate/index.js"(exports2, module2) {
-    "use strict";
-    var DEFAULT_TRUNC_LENGTH = 30;
-    var DEFAULT_TRUNC_OMISSION = "...";
-    var INFINITY = 1 / 0;
-    var MAX_INTEGER = 17976931348623157e292;
-    var NAN = 0 / 0;
-    var regexpTag = "[object RegExp]";
-    var symbolTag = "[object Symbol]";
-    var reTrim = /^\s+|\s+$/g;
-    var reFlags = /\w*$/;
-    var reIsBadHex = /^[-+]0x[0-9a-f]+$/i;
-    var reIsBinary = /^0b[01]+$/i;
-    var reIsOctal = /^0o[0-7]+$/i;
-    var rsAstralRange = "\\ud800-\\udfff";
-    var rsComboMarksRange = "\\u0300-\\u036f\\ufe20-\\ufe23";
-    var rsComboSymbolsRange = "\\u20d0-\\u20f0";
-    var rsVarRange = "\\ufe0e\\ufe0f";
-    var rsAstral = "[" + rsAstralRange + "]";
-    var rsCombo = "[" + rsComboMarksRange + rsComboSymbolsRange + "]";
-    var rsFitz = "\\ud83c[\\udffb-\\udfff]";
-    var rsModifier = "(?:" + rsCombo + "|" + rsFitz + ")";
-    var rsNonAstral = "[^" + rsAstralRange + "]";
-    var rsRegional = "(?:\\ud83c[\\udde6-\\uddff]){2}";
-    var rsSurrPair = "[\\ud800-\\udbff][\\udc00-\\udfff]";
-    var rsZWJ = "\\u200d";
-    var reOptMod = rsModifier + "?";
-    var rsOptVar = "[" + rsVarRange + "]?";
-    var rsOptJoin = "(?:" + rsZWJ + "(?:" + [rsNonAstral, rsRegional, rsSurrPair].join("|") + ")" + rsOptVar + reOptMod + ")*";
-    var rsSeq = rsOptVar + reOptMod + rsOptJoin;
-    var rsSymbol = "(?:" + [rsNonAstral + rsCombo + "?", rsCombo, rsRegional, rsSurrPair, rsAstral].join("|") + ")";
-    var reUnicode = RegExp(rsFitz + "(?=" + rsFitz + ")|" + rsSymbol + rsSeq, "g");
-    var reHasUnicode = RegExp("[" + rsZWJ + rsAstralRange + rsComboMarksRange + rsComboSymbolsRange + rsVarRange + "]");
-    var freeParseInt = parseInt;
-    var freeGlobal = typeof global == "object" && global && global.Object === Object && global;
-    var freeSelf = typeof self == "object" && self && self.Object === Object && self;
-    var root = freeGlobal || freeSelf || Function("return this")();
-    var freeExports = typeof exports2 == "object" && exports2 && !exports2.nodeType && exports2;
-    var freeModule = freeExports && typeof module2 == "object" && module2 && !module2.nodeType && module2;
-    var moduleExports = freeModule && freeModule.exports === freeExports;
-    var freeProcess = moduleExports && freeGlobal.process;
-    var nodeUtil = (function() {
-      try {
-        return freeProcess && freeProcess.binding("util");
-      } catch (e) {
-      }
-    })();
-    var nodeIsRegExp = nodeUtil && nodeUtil.isRegExp;
-    var asciiSize = baseProperty("length");
-    function asciiToArray(string) {
-      return string.split("");
-    }
-    function baseProperty(key) {
-      return function(object) {
-        return object == null ? void 0 : object[key];
-      };
-    }
-    function baseUnary(func) {
-      return function(value) {
-        return func(value);
-      };
-    }
-    function hasUnicode(string) {
-      return reHasUnicode.test(string);
-    }
-    function stringSize(string) {
-      return hasUnicode(string) ? unicodeSize(string) : asciiSize(string);
-    }
-    function stringToArray(string) {
-      return hasUnicode(string) ? unicodeToArray(string) : asciiToArray(string);
-    }
-    function unicodeSize(string) {
-      var result = reUnicode.lastIndex = 0;
-      while (reUnicode.test(string)) {
-        result++;
-      }
-      return result;
-    }
-    function unicodeToArray(string) {
-      return string.match(reUnicode) || [];
-    }
-    var objectProto = Object.prototype;
-    var objectToString = objectProto.toString;
-    var Symbol2 = root.Symbol;
-    var symbolProto = Symbol2 ? Symbol2.prototype : void 0;
-    var symbolToString = symbolProto ? symbolProto.toString : void 0;
-    function baseIsRegExp(value) {
-      return isObject(value) && objectToString.call(value) == regexpTag;
-    }
-    function baseSlice(array, start, end) {
-      var index = -1, length = array.length;
-      if (start < 0) {
-        start = -start > length ? 0 : length + start;
-      }
-      end = end > length ? length : end;
-      if (end < 0) {
-        end += length;
-      }
-      length = start > end ? 0 : end - start >>> 0;
-      start >>>= 0;
-      var result = Array(length);
-      while (++index < length) {
-        result[index] = array[index + start];
-      }
-      return result;
-    }
-    function baseToString(value) {
-      if (typeof value == "string") {
-        return value;
-      }
-      if (isSymbol(value)) {
-        return symbolToString ? symbolToString.call(value) : "";
-      }
-      var result = value + "";
-      return result == "0" && 1 / value == -INFINITY ? "-0" : result;
-    }
-    function castSlice(array, start, end) {
-      var length = array.length;
-      end = end === void 0 ? length : end;
-      return !start && end >= length ? array : baseSlice(array, start, end);
-    }
-    function isObject(value) {
-      var type = typeof value;
-      return !!value && (type == "object" || type == "function");
-    }
-    function isObjectLike(value) {
-      return !!value && typeof value == "object";
-    }
-    var isRegExp = nodeIsRegExp ? baseUnary(nodeIsRegExp) : baseIsRegExp;
-    function isSymbol(value) {
-      return typeof value == "symbol" || isObjectLike(value) && objectToString.call(value) == symbolTag;
-    }
-    function toFinite(value) {
-      if (!value) {
-        return value === 0 ? value : 0;
-      }
-      value = toNumber(value);
-      if (value === INFINITY || value === -INFINITY) {
-        var sign = value < 0 ? -1 : 1;
-        return sign * MAX_INTEGER;
-      }
-      return value === value ? value : 0;
-    }
-    function toInteger(value) {
-      var result = toFinite(value), remainder = result % 1;
-      return result === result ? remainder ? result - remainder : result : 0;
-    }
-    function toNumber(value) {
-      if (typeof value == "number") {
-        return value;
-      }
-      if (isSymbol(value)) {
-        return NAN;
-      }
-      if (isObject(value)) {
-        var other = typeof value.valueOf == "function" ? value.valueOf() : value;
-        value = isObject(other) ? other + "" : other;
-      }
-      if (typeof value != "string") {
-        return value === 0 ? value : +value;
-      }
-      value = value.replace(reTrim, "");
-      var isBinary = reIsBinary.test(value);
-      return isBinary || reIsOctal.test(value) ? freeParseInt(value.slice(2), isBinary ? 2 : 8) : reIsBadHex.test(value) ? NAN : +value;
-    }
-    function toString(value) {
-      return value == null ? "" : baseToString(value);
-    }
-    function truncate(string, options) {
-      var length = DEFAULT_TRUNC_LENGTH, omission = DEFAULT_TRUNC_OMISSION;
-      if (isObject(options)) {
-        var separator = "separator" in options ? options.separator : separator;
-        length = "length" in options ? toInteger(options.length) : length;
-        omission = "omission" in options ? baseToString(options.omission) : omission;
-      }
-      string = toString(string);
-      var strLength = string.length;
-      if (hasUnicode(string)) {
-        var strSymbols = stringToArray(string);
-        strLength = strSymbols.length;
-      }
-      if (length >= strLength) {
-        return string;
-      }
-      var end = length - stringSize(omission);
-      if (end < 1) {
-        return omission;
-      }
-      var result = strSymbols ? castSlice(strSymbols, 0, end).join("") : string.slice(0, end);
-      if (separator === void 0) {
-        return result + omission;
-      }
-      if (strSymbols) {
-        end += result.length - end;
-      }
-      if (isRegExp(separator)) {
-        if (string.slice(end).search(separator)) {
-          var match, substring = result;
-          if (!separator.global) {
-            separator = RegExp(separator.source, toString(reFlags.exec(separator)) + "g");
-          }
-          separator.lastIndex = 0;
-          while (match = separator.exec(substring)) {
-            var newEnd = match.index;
-          }
-          result = result.slice(0, newEnd === void 0 ? end : newEnd);
-        }
-      } else if (string.indexOf(baseToString(separator), end) != end) {
-        var index = result.lastIndexOf(separator);
-        if (index > -1) {
-          result = result.slice(0, index);
-        }
-      }
-      return result + omission;
-    }
-    module2.exports = truncate;
-  }
-});
-
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/truncateTableData.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/truncateTableData.js
 var require_truncateTableData = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/truncateTableData.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/truncateTableData.js"(exports2) {
     "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.truncateTableData = exports2.truncateString = void 0;
-    var lodash_truncate_1 = __importDefault(require_lodash());
+    var utils_1 = require_utils2();
+    var omission = "\u2026";
     var truncateString = (input, length) => {
-      return (0, lodash_truncate_1.default)(input, {
-        length,
-        omission: "\u2026"
-      });
+      if (input.length <= length) {
+        return input;
+      }
+      const graphemes = (0, utils_1.splitGraphemes)((0, utils_1.stripAnsi)(input));
+      if (graphemes.length <= length) {
+        return input;
+      }
+      const keep = length - omission.length;
+      if (keep < 1) {
+        return omission;
+      }
+      const positions = graphemes.slice(0, keep).reduce((total, grapheme) => {
+        return total + grapheme.positions;
+      }, 0);
+      return (0, utils_1.sliceAnsi)(input, 0, positions) + omission;
     };
     exports2.truncateString = truncateString;
     var truncateTableData = (rows, truncates) => {
@@ -24619,9 +24638,9 @@ var require_truncateTableData = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/createStream.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/createStream.js
 var require_createStream = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/createStream.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/createStream.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.createStream = void 0;
@@ -24638,8 +24657,9 @@ var require_createStream = __commonJS({
     var prepareData = (data, config) => {
       let rows = (0, stringifyTableData_1.stringifyTableData)(data);
       rows = (0, truncateTableData_1.truncateTableData)(rows, (0, utils_1.extractTruncates)(config));
-      const rowHeights = (0, calculateRowHeights_1.calculateRowHeights)(rows, config);
-      rows = (0, mapDataUsingRowHeights_1.mapDataUsingRowHeights)(rows, rowHeights, config);
+      const wrappedCells = [];
+      const rowHeights = (0, calculateRowHeights_1.calculateRowHeights)(rows, config, wrappedCells);
+      rows = (0, mapDataUsingRowHeights_1.mapDataUsingRowHeights)(rows, rowHeights, config, wrappedCells);
       rows = (0, alignTableData_1.alignTableData)(rows, config);
       rows = (0, padTableData_1.padTableData)(rows, config);
       return rows;
@@ -24679,8 +24699,21 @@ var require_createStream = __commonJS({
         return column.width + column.paddingLeft + column.paddingRight;
       });
       let empty = true;
+      let ended = false;
       return {
+        end: () => {
+          if (ended) {
+            return;
+          }
+          ended = true;
+          if (!empty) {
+            process.stdout.write("\n");
+          }
+        },
         write: (row) => {
+          if (ended) {
+            throw new Error("Cannot write to a stream that has ended.");
+          }
           if (row.length !== config.columnCount) {
             throw new Error("Row cell count does not match the config.columnCount.");
           }
@@ -24697,9 +24730,9 @@ var require_createStream = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/calculateOutputColumnWidths.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/calculateOutputColumnWidths.js
 var require_calculateOutputColumnWidths = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/calculateOutputColumnWidths.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/calculateOutputColumnWidths.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.calculateOutputColumnWidths = void 0;
@@ -24712,9 +24745,9 @@ var require_calculateOutputColumnWidths = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/drawTable.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/drawTable.js
 var require_drawTable = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/drawTable.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/drawTable.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.drawTable = void 0;
@@ -24753,9 +24786,9 @@ var require_drawTable = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/injectHeaderConfig.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/injectHeaderConfig.js
 var require_injectHeaderConfig = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/injectHeaderConfig.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/injectHeaderConfig.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.injectHeaderConfig = void 0;
@@ -24793,35 +24826,29 @@ var require_injectHeaderConfig = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/calculateMaximumColumnWidths.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/calculateMaximumColumnWidths.js
 var require_calculateMaximumColumnWidths = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/calculateMaximumColumnWidths.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/calculateMaximumColumnWidths.js"(exports2) {
     "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.calculateMaximumColumnWidths = exports2.calculateMaximumCellWidth = void 0;
-    var string_width_1 = __importDefault(require_string_width());
     var utils_1 = require_utils2();
     var calculateMaximumCellWidth = (cell) => {
-      return Math.max(...cell.split("\n").map(string_width_1.default));
+      return Math.max(...cell.split("\n").map(utils_1.stringWidth));
     };
     exports2.calculateMaximumCellWidth = calculateMaximumCellWidth;
     var calculateMaximumColumnWidths = (rows, spanningCellConfigs = []) => {
       const columnWidths = new Array(rows[0].length).fill(0);
       const rangeCoordinates = spanningCellConfigs.map(utils_1.calculateRangeCoordinate);
-      const isSpanningCell = (rowIndex, columnIndex) => {
-        return rangeCoordinates.some((rangeCoordinate) => {
-          return (0, utils_1.isCellInRange)({
-            col: columnIndex,
-            row: rowIndex
-          }, rangeCoordinate);
-        });
-      };
       rows.forEach((row, rowIndex) => {
         row.forEach((cell, cellIndex) => {
-          if (isSpanningCell(rowIndex, cellIndex)) {
+          const range = rangeCoordinates.find((rangeCoordinate) => {
+            return (0, utils_1.isCellInRange)({
+              col: cellIndex,
+              row: rowIndex
+            }, rangeCoordinate);
+          });
+          if (range && (range.topLeft.col !== range.bottomRight.col || range.topLeft.row !== rowIndex)) {
             return;
           }
           columnWidths[cellIndex] = Math.max(columnWidths[cellIndex], (0, exports2.calculateMaximumCellWidth)(cell));
@@ -24833,16 +24860,12 @@ var require_calculateMaximumColumnWidths = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/alignSpanningCell.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/alignSpanningCell.js
 var require_alignSpanningCell = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/alignSpanningCell.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/alignSpanningCell.js"(exports2) {
     "use strict";
-    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
-      return mod && mod.__esModule ? mod : { "default": mod };
-    };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.alignVerticalRangeContent = exports2.wrapRangeContent = void 0;
-    var string_width_1 = __importDefault(require_string_width());
     var alignString_1 = require_alignString();
     var mapDataUsingRowHeights_1 = require_mapDataUsingRowHeights();
     var padTableData_1 = require_padTableData();
@@ -24873,7 +24896,7 @@ var require_alignSpanningCell = __commonJS({
       const availableRangeHeight = totalCellHeight + totalBorderHeight - hiddenHorizontalBorderCount;
       return (0, mapDataUsingRowHeights_1.padCellVertically)(content, availableRangeHeight, verticalAlignment).map((line) => {
         if (line.length === 0) {
-          return " ".repeat((0, string_width_1.default)(content[0]));
+          return " ".repeat((0, utils_1.stringWidth)(content[0]));
         }
         return line;
       });
@@ -24882,9 +24905,9 @@ var require_alignSpanningCell = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/calculateSpanningCellWidth.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/calculateSpanningCellWidth.js
 var require_calculateSpanningCellWidth = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/calculateSpanningCellWidth.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/calculateSpanningCellWidth.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.calculateSpanningCellWidth = void 0;
@@ -24908,9 +24931,9 @@ var require_calculateSpanningCellWidth = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/makeRangeConfig.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/makeRangeConfig.js
 var require_makeRangeConfig = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/makeRangeConfig.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/makeRangeConfig.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.makeRangeConfig = void 0;
@@ -24933,9 +24956,9 @@ var require_makeRangeConfig = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/spanningCellManager.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/spanningCellManager.js
 var require_spanningCellManager = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/spanningCellManager.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/spanningCellManager.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.createSpanningCellManager = void 0;
@@ -24952,19 +24975,22 @@ var require_spanningCellManager = __commonJS({
       const width = (0, calculateSpanningCellWidth_1.calculateSpanningCellWidth)(rangeConfig, context3);
       const wrappedContent = (0, alignSpanningCell_1.wrapRangeContent)(rangeConfig, width, context3);
       const alignedContent = (0, alignSpanningCell_1.alignVerticalRangeContent)(rangeConfig, wrappedContent, context3);
-      const getCellContent = (rowIndex) => {
+      const countDrawnHorizontalBorders = (lastBorderIndex) => {
         const { topLeft } = rangeConfig;
         const { drawHorizontalLine, rowHeights } = context3;
-        const totalWithinHorizontalBorderHeight = rowIndex - topLeft.row;
-        const totalHiddenHorizontalBorderHeight = (0, utils_1.sequence)(topLeft.row + 1, rowIndex).filter((index) => {
-          return !(drawHorizontalLine === null || drawHorizontalLine === void 0 ? void 0 : drawHorizontalLine(index, rowHeights.length));
+        return (0, utils_1.sequence)(topLeft.row + 1, lastBorderIndex).filter((index) => {
+          return drawHorizontalLine === null || drawHorizontalLine === void 0 ? void 0 : drawHorizontalLine(index, rowHeights.length);
         }).length;
-        const offset = (0, utils_1.sumArray)(rowHeights.slice(topLeft.row, rowIndex)) + totalWithinHorizontalBorderHeight - totalHiddenHorizontalBorderHeight;
+      };
+      const getCellContent = (rowIndex) => {
+        const { topLeft } = rangeConfig;
+        const { rowHeights } = context3;
+        const offset = (0, utils_1.sumArray)(rowHeights.slice(topLeft.row, rowIndex)) + countDrawnHorizontalBorders(rowIndex);
         return alignedContent.slice(offset, offset + rowHeights[rowIndex]);
       };
       const getBorderContent = (borderIndex) => {
         const { topLeft } = rangeConfig;
-        const offset = (0, utils_1.sumArray)(context3.rowHeights.slice(topLeft.row, borderIndex)) + (borderIndex - topLeft.row - 1);
+        const offset = (0, utils_1.sumArray)(context3.rowHeights.slice(topLeft.row, borderIndex)) + countDrawnHorizontalBorders(borderIndex - 1);
         return alignedContent[offset];
       };
       return {
@@ -25040,9 +25066,9 @@ var require_spanningCellManager = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/validateSpanningCellConfig.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/validateSpanningCellConfig.js
 var require_validateSpanningCellConfig = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/validateSpanningCellConfig.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/validateSpanningCellConfig.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.validateSpanningCellConfig = void 0;
@@ -25088,9 +25114,9 @@ var require_validateSpanningCellConfig = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/makeTableConfig.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/makeTableConfig.js
 var require_makeTableConfig = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/makeTableConfig.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/makeTableConfig.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.makeTableConfig = void 0;
@@ -25147,9 +25173,9 @@ var require_makeTableConfig = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/validateTableData.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/validateTableData.js
 var require_validateTableData = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/validateTableData.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/validateTableData.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.validateTableData = void 0;
@@ -25183,9 +25209,9 @@ var require_validateTableData = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/table.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/table.js
 var require_table = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/table.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/table.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.table = void 0;
@@ -25207,10 +25233,11 @@ var require_table = __commonJS({
       const [injectedRows, injectedSpanningCellConfig] = (0, injectHeaderConfig_1.injectHeaderConfig)(rows, userConfig);
       const config = (0, makeTableConfig_1.makeTableConfig)(injectedRows, userConfig, injectedSpanningCellConfig);
       rows = (0, truncateTableData_1.truncateTableData)(injectedRows, (0, utils_1.extractTruncates)(config));
-      const rowHeights = (0, calculateRowHeights_1.calculateRowHeights)(rows, config);
+      const wrappedCells = [];
+      const rowHeights = (0, calculateRowHeights_1.calculateRowHeights)(rows, config, wrappedCells);
       config.spanningCellManager.setRowHeights(rowHeights);
       config.spanningCellManager.setRowIndexMapping(rowHeights);
-      rows = (0, mapDataUsingRowHeights_1.mapDataUsingRowHeights)(rows, rowHeights, config);
+      rows = (0, mapDataUsingRowHeights_1.mapDataUsingRowHeights)(rows, rowHeights, config, wrappedCells);
       rows = (0, alignTableData_1.alignTableData)(rows, config);
       rows = (0, padTableData_1.padTableData)(rows, config);
       const outputColumnWidths = (0, calculateOutputColumnWidths_1.calculateOutputColumnWidths)(config);
@@ -25220,17 +25247,17 @@ var require_table = __commonJS({
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/types/api.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/types/api.js
 var require_api2 = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/types/api.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/types/api.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
   }
 });
 
-// node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/index.js
+// node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/index.js
 var require_src = __commonJS({
-  "node_modules/.pnpm/table@6.9.0/node_modules/table/dist/src/index.js"(exports2) {
+  "node_modules/.pnpm/table@6.10.4/node_modules/table/dist/src/index.js"(exports2) {
     "use strict";
     var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
